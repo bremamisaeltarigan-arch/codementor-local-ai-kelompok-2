@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CodeMentor Local AI — Asisten Belajar Pemrograman</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Segoe UI', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'Consolas', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+
+  <!-- Marked.js + Highlight.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github-dark.min.css" id="hljsTheme" />
+  <script src="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/lib/highlight.min.js"></script>
+
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="bg-slate-100 dark:bg-zinc-950 text-slate-800 dark:text-zinc-200 transition-colors duration-300">
+
+  <div class="flex h-screen overflow-hidden">
+
+    <!-- ================= SIDEBAR KIRI ================= -->
+    <aside id="sidebar" class="sidebar flex flex-col w-72 shrink-0 bg-white dark:bg-zinc-900 border-r border-slate-200 dark:border-zinc-800 transition-all duration-300">
+      <div class="p-4 border-b border-slate-200 dark:border-zinc-800">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-emerald-500 flex items-center justify-center text-white font-bold shadow-lg shadow-indigo-500/25">
+            &lt;/&gt;
+          </div>
+          <div class="min-w-0">
+            <h1 class="font-bold text-base leading-tight truncate">CodeMentor AI</h1>
+            <span class="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-400">
+              <i data-lucide="wifi-off" class="w-3 h-3"></i> 100% Offline Local AI
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Status Engine -->
+      <div class="p-4 border-b border-slate-200 dark:border-zinc-800">
+        <div id="engineStatus" class="rounded-xl p-3 bg-slate-50 dark:bg-zinc-800/60 border border-slate-200 dark:border-zinc-700/60">
+          <div class="flex items-center gap-2">
+            <span id="engineDot" class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse"></span>
+            <span id="engineLabel" class="text-sm font-semibold">Memeriksa...</span>
+          </div>
+          <div id="engineDetail" class="mt-1 text-xs text-slate-500 dark:text-zinc-400">
+            Menghubungi Ollama lokal
+          </div>
+        </div>
+        <button id="recheckBtn" class="mt-2 w-full text-xs font-medium py-1.5 rounded-lg border border-slate-200 dark:border-zinc-700 hover:border-indigo-400 hover:text-indigo-500 transition flex items-center justify-center gap-1.5">
+          <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Periksa Ulang
+        </button>
+      </div>
+
+      <!-- Bahasa Pemrograman -->
+      <div class="p-4 border-b border-slate-200 dark:border-zinc-800">
+        <h2 class="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-500 mb-2">Bahasa Pemrograman</h2>
+        <div id="langGroup" class="flex flex-wrap gap-1.5">
+          <button data-lang="Python" class="lang-badge active">Python</button>
+          <button data-lang="JavaScript" class="lang-badge">JavaScript</button>
+          <button data-lang="C++" class="lang-badge">C++</button>
+          <button data-lang="PHP" class="lang-badge">PHP</button>
+          <button data-lang="Java" class="lang-badge">Java</button>
+        </div>
+      </div>
+
+      <!-- Modul / Kurikulum -->
+      <div class="p-4 flex-1 overflow-y-auto">
+        <h2 class="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-500 mb-2">Modul Konsep Pemrograman</h2>
+        <ul id="moduleList" class="space-y-1"></ul>
+      </div>
+
+      <div class="p-4 border-t border-slate-200 dark:border-zinc-800">
+        <button id="collapseBtn" class="w-full text-xs text-slate-400 hover:text-indigo-500 flex items-center justify-center gap-1.5">
+          <i data-lucide="panel-left-close" class="w-4 h-4"></i> Sembunyikan Sidebar
+        </button>
+      </div>
+    </aside>
+
+    <!-- ================= PANEL TENGAH ================= -->
+    <main class="flex-1 flex flex-col min-w-0">
+      <!-- Top bar -->
+      <header class="flex items-center justify-between gap-3 px-5 py-3 bg-white dark:bg-zinc-900 border-b border-slate-200 dark:border-zinc-800">
+        <div class="flex items-center gap-3 min-w-0">
+          <button id="expandBtn" class="hidden p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-zinc-800" title="Tampilkan sidebar">
+            <i data-lucide="panel-left-open" class="w-5 h-5"></i>
+          </button>
+          <div class="min-w-0">
+            <h2 id="headerTopic" class="font-bold text-sm sm:text-base truncate">Variabel &amp; Tipe Data</h2>
+            <p class="text-xs text-slate-500 dark:text-zinc-400">
+              <span id="headerLang">Python</span> &middot; Mentor AI Metode Socratik
+            </p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="themeToggle" class="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-zinc-800 transition" title="Ganti tema terang/gelap">
+            <i data-lucide="sun" class="w-5 h-5 dark:hidden"></i>
+            <i data-lucide="moon" class="w-5 h-5 hidden dark:block"></i>
+          </button>
+          <button id="mobileMenuBtn" class="md:hidden p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-zinc-800" title="Menu">
+            <i data-lucide="menu" class="w-5 h-5"></i>
+          </button>
+        </div>
+      </header>
+
+      <!-- Mode selector -->
+      <div class="flex gap-2 px-5 py-2.5 bg-white dark:bg-zinc-900 border-b border-slate-200 dark:border-zinc-800 overflow-x-auto">
+        <button data-mode="konsep" class="mode-chip active">
+          <i data-lucide="lightbulb" class="w-4 h-4"></i> Pahami Konsep
+        </button>
+        <button data-mode="debug" class="mode-chip">
+          <i data-lucide="bug" class="w-4 h-4"></i> Bedah Error Kode
+        </button>
+        <button data-mode="latihan" class="mode-chip">
+          <i data-lucide="clipboard-check" class="w-4 h-4"></i> Uji Latihan
+        </button>
+      </div>
+
+      <!-- Chat area -->
+      <div id="messages" class="flex-1 overflow-y-auto p-5 space-y-4">
+        <div class="welcome max-w-md mx-auto text-center mt-10">
+          <div class="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br from-indigo-500 to-emerald-500 flex items-center justify-center text-white text-2xl font-bold shadow-lg shadow-indigo-500/25">&lt;/&gt;</div>
+          <h3 class="mt-4 font-bold text-lg">Selamat datang di CodeMentor AI</h3>
+          <p class="mt-1 text-sm text-slate-500 dark:text-zinc-400">Mentor pemrograman berbasis AI lokal (Ollama) yang membimbing Anda memahami konsep <strong>tahap demi tahap</strong> — bukan sekadar memberi jawaban jadi.</p>
+          <p class="mt-3 text-xs text-slate-400 dark:text-zinc-500">Pilih modul di sidebar, lalu mulai bertanya di bawah.</p>
+        </div>
+      </div>
+
+      <!-- Loading -->
+      <div id="loadingIndicator" class="hidden px-5 pb-2 flex items-center gap-2 text-sm text-slate-500 dark:text-zinc-400">
+        <span class="loading-spinner"></span> AI sedang menyusun penjelasan...
+      </div>
+
+      <!-- Error -->
+      <div id="errorBanner" class="hidden mx-5 mb-2 px-4 py-2.5 rounded-xl bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/30 text-rose-600 dark:text-rose-400 text-sm" role="alert"></div>
+
+      <!-- Quick prompt chips -->
+      <div class="px-5 pb-2 flex gap-2 overflow-x-auto">
+        <button class="quick-chip" data-prompt="Beri analogi sehari-hari untuk konsep ini">Beri analogi sehari-hari</button>
+        <button class="quick-chip" data-prompt="Jelaskan baris per baris dari kode contoh sebelumnya">Jelaskan baris per baris</button>
+        <button class="quick-chip" data-prompt="Beri 1 soal latihan untuk topik ini">Beri 1 soal latihan</button>
+        <button class="quick-chip" data-prompt="Rangkum poin penting dari pembahasan sejauh ini">Rangkum poin penting</button>
+      </div>
+
+      <!-- Composer -->
+      <form id="chatForm" class="px-5 pb-5" autocomplete="off">
+        <div class="flex items-end gap-2 bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 rounded-2xl p-2 shadow-sm focus-within:border-indigo-400 dark:focus-within:border-indigo-500 transition">
+          <textarea id="messageInput" rows="1" placeholder="Tulis pertanyaan Anda... (Enter kirim, Shift+Enter baris baru)"
+            class="flex-1 bg-transparent resize-none outline-none px-3 py-2 text-sm max-h-40 placeholder:text-slate-400 dark:placeholder:text-zinc-500"></textarea>
+          <button id="sendBtn" type="submit" class="shrink-0 h-10 px-5 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:bg-slate-300 dark:disabled:bg-zinc-700 disabled:cursor-not-allowed text-white text-sm font-semibold flex items-center gap-2 transition">
+            <i data-lucide="send" class="w-4 h-4"></i> <span class="hidden sm:inline">Kirim</span>
+          </button>
+        </div>
+      </form>
+    </main>
+
+    <!-- ================= PANEL KANAN ================= -->
+    <aside id="rightPanel" class="right-panel flex flex-col w-80 shrink-0 bg-white dark:bg-zinc-900 border-l border-slate-200 dark:border-zinc-800 overflow-y-auto">
+      <div class="p-4 border-b border-slate-200 dark:border-zinc-800 flex items-center justify-between">
+        <h2 class="font-bold text-sm flex items-center gap-2">
+          <i data-lucide="layout-dashboard" class="w-4 h-4 text-indigo-500"></i> Dashboard Belajar
+        </h2>
+        <button id="closeRightBtn" class="lg:hidden p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-zinc-800" title="Tutup panel">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Bento stat cards -->
+      <div class="p-4 grid grid-cols-3 gap-2 border-b border-slate-200 dark:border-zinc-800">
+        <div class="bento-card">
+          <i data-lucide="message-circle-question" class="bento-icon text-indigo-500"></i>
+          <span id="statQuestions" class="bento-value">0</span>
+          <span class="bento-label">Pertanyaan</span>
+        </div>
+        <div class="bento-card">
+          <i data-lucide="check-circle-2" class="bento-icon text-emerald-500"></i>
+          <span id="statModules" class="bento-value">0/6</span>
+          <span class="bento-label">Modul Selesai</span>
+        </div>
+        <div class="bento-card">
+          <i data-lucide="timer" class="bento-icon text-amber-500"></i>
+          <span id="statLatency" class="bento-value">—</span>
+          <span class="bento-label">Rata-rata AI (ms)</span>
+        </div>
+      </div>
+
+      <!-- Scratchpad -->
+      <div class="p-4 border-b border-slate-200 dark:border-zinc-800">
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-500 flex items-center gap-1.5">
+            <i data-lucide="code-2" class="w-3.5 h-3.5"></i> Code Scratchpad
+          </h2>
+          <button id="clearScratchBtn" class="text-[11px] text-slate-400 hover:text-rose-500">Bersihkan</button>
+        </div>
+        <textarea id="scratchpad" rows="9" spellcheck="false"
+          class="w-full font-mono text-xs leading-relaxed p-3 rounded-xl bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-700 focus:border-indigo-400 outline-none resize-y"
+          placeholder="Tempel kode error atau jawaban latihan Anda di sini..."></textarea>
+        <button id="analyzeCodeBtn" class="mt-2 w-full py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold flex items-center justify-center gap-2 transition disabled:opacity-50">
+          <i data-lucide="sparkles" class="w-4 h-4"></i> Kirim Kode ke AI untuk Dianalisis
+        </button>
+        <p class="mt-1.5 text-[11px] text-slate-400 dark:text-zinc-500">Di mode "Bedah Error Kode", kode di sini otomatis dianalisis AI.</p>
+      </div>
+
+      <!-- Export & reset -->
+      <div class="p-4 space-y-2 mt-auto">
+        <button id="exportBtn" class="w-full py-2 rounded-xl border border-slate-200 dark:border-zinc-700 hover:border-indigo-400 hover:text-indigo-500 text-sm font-medium flex items-center justify-center gap-2 transition">
+          <i data-lucide="download" class="w-4 h-4"></i> Export Catatan (.md)
+        </button>
+        <button id="resetBtn" class="w-full py-2 rounded-xl border border-rose-200 dark:border-rose-500/30 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10 text-sm font-medium flex items-center justify-center gap-2 transition">
+          <i data-lucide="trash-2" class="w-4 h-4"></i> Reset Sesi
+        </button>
+      </div>
+    </aside>
+
+  </div>
+
+  <script src="app.js"></script>
+  <script>
+    lucide.createIcons();
+  </script>
+</body>
+</html>
